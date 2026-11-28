@@ -1,0 +1,12 @@
+{
+  "name": "splitease",
+  "private": true,
+  "scripts": {
+    "build": "npm run build --prefix client",
+    "test": "npm test --prefix server"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.8",
+    "@neon/env": "^2.1.11"
+  }
+}

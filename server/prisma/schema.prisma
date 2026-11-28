@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+model User {
+  id                  String         @id @default(uuid()) @db.Uuid
+  name                String         @db.VarChar(80)
+  email               String         @unique @db.VarChar(254)
+  password            String
+  groupsCreated       Group[]        @relation("GroupCreator")
+  memberships         GroupMember[]
+  expensesPaid        Expense[]      @relation("ExpensePayer")
+  splits              ExpenseSplit[]
+  settlementsSent     Settlement[]   @relation("SettlementSender")
+  settlementsReceived Settlement[]   @relation("SettlementRecipient")
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+}
+
+model Group {
+  id          String        @id @default(uuid()) @db.Uuid
+  name        String        @db.VarChar(100)
+  createdById String        @db.Uuid
+  createdBy   User          @relation("GroupCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  members     GroupMember[]
+  expenses    Expense[]
+  settlements Settlement[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([createdById])
+}
+
+model GroupMember {
+  groupId  String   @db.Uuid
+  userId   String   @db.Uuid
+  group    Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt DateTime @default(now())
+
+  @@id([groupId, userId])
+  @@index([userId])
+}
+
+model Expense {
+  id        String         @id @default(uuid()) @db.Uuid
+  groupId   String         @db.Uuid
+  group     Group          @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  title     String         @db.VarChar(120)
+  amount    Decimal        @db.Decimal(12, 2)
+  category  String         @db.VarChar(32)
+  paidById  String         @db.Uuid
+  paidBy    User           @relation("ExpensePayer", fields: [paidById], references: [id], onDelete: Cascade)
+  splits    ExpenseSplit[]
+  date      DateTime       @default(now())
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([groupId, date])
+  @@index([paidById])
+}
+
+model ExpenseSplit {
+  id        String  @id @default(uuid()) @db.Uuid
+  expenseId String  @db.Uuid
+  userId    String  @db.Uuid
+  amount    Decimal @db.Decimal(12, 2)
+  expense   Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expenseId])
+  @@index([userId])
+}
+
+model Settlement {
+  id         String   @id @default(uuid()) @db.Uuid
+  groupId    String   @db.Uuid
+  group      Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  fromUserId String   @db.Uuid
+  from       User     @relation("SettlementSender", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUserId   String   @db.Uuid
+  to         User     @relation("SettlementRecipient", fields: [toUserId], references: [id], onDelete: Cascade)
+  amount     Decimal  @db.Decimal(12, 2)
+  date       DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([groupId, date])
+  @@index([fromUserId])
+  @@index([toUserId])
+}
